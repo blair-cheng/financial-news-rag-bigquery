@@ -1,0 +1,20 @@
+# 历史之镜 (Mirror of History) - Python依赖包
+# 用于数据分析和BigQuery操作
+
+# BigQuery相关
+google-cloud-bigquery
+google-cloud-bigquery-storage
+pandas-gbq
+
+# 数据处理
+pandas
+pyarrow
+db-dtypes
+
+# 数据可视化
+matplotlib
+seaborn
+
+# 工具库
+tqdm
+

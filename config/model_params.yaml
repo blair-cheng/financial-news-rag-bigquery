@@ -1,0 +1,125 @@
+# 历史之镜 (Mirror of History) - 模型参数配置
+# AI历史类比分析系统的核心参数
+
+# 时间窗口配置 - 基于您的实际数据时间范围
+time_windows:
+  # 历史训练期 (已知历史)
+  training_period:
+    start: "2015-09-14"
+    end: "2022-12-26"
+  
+  # 验证期 (样本外测试)
+  validation_period:
+    start: "2023-01-01"
+    end: "2023-12-29"
+  
+  # 事件分析窗口
+  event_window_days: 7  # 一周的事件窗口
+  
+  # 预测前瞻期
+  forecast_horizon_days: 30  # 预测未来30天
+
+# 向量模型配置 - 基于您的实际模型
+embedding_model:
+  model_name: "text-embedding-004"
+  dimensions: 768
+  batch_size: 100
+  task_type: "RETRIEVAL_DOCUMENT"
+  
+# 生成模型配置 - 基于您的实际模型
+generation_model:
+  model_name: "gemini-2.5-pro"
+  temperature: 0.3
+  max_output_tokens: 2048
+  top_p: 0.8
+  top_k: 40
+
+# 检索配置
+retrieval:
+  # Top-K 历史镜像数量
+  top_k: 10
+  
+  # 相似度阈值
+  similarity_threshold: 0.7
+  
+  # 向量搜索配置
+  vector_search:
+    distance_type: "COSINE"
+    use_approximate_neighbors: true
+    approximate_neighbors_count: 100
+
+# 信号生成配置
+signal_generation:
+  # 三态信号阈值
+  thresholds:
+    bullish: 0.05    # 预期收益率 > 5% 为多头信号
+    bearish: -0.05   # 预期收益率 < -5% 为空头信号
+    # 其他为观望信号
+  
+  # 置信度阈值
+  confidence_threshold: 0.6
+
+# 情景分析配置
+scenario_analysis:
+  # 情景分类阈值
+  good_scenario_threshold: 0.03    # 收益率 > 3% 为上策
+  bad_scenario_threshold: -0.03    # 收益率 < -3% 为下策
+  # 其他为中策
+  
+  # 聚类参数
+  clustering:
+    method: "kmeans"
+    n_clusters: 3
+    random_state: 42
+
+# 回测配置
+backtesting:
+  # 回测频率
+  frequency: "weekly"  # daily, weekly, monthly
+  
+  # 交易成本
+  transaction_cost: 0.001  # 0.1% 交易成本
+  
+  # 基准比较
+  benchmark: "SPY"  # 标普500 ETF
+  
+  # 风险参数
+  max_position_size: 1.0  # 最大仓位100%
+  stop_loss: -0.1         # 10% 止损
+  take_profit: 0.2        # 20% 止盈
+
+# 报告生成配置
+reporting:
+  # 输出格式
+  formats: ["html", "json", "csv"]
+  
+  # 图表配置
+  charts:
+    style: "seaborn-v0_8"
+    figure_size: [12, 8]
+    dpi: 300
+  
+  # 报告内容
+  include_sections:
+    - "executive_summary"
+    - "historical_analogues"
+    - "scenario_analysis"
+    - "risk_metrics"
+    - "confidence_analysis"
+    - "backtest_results"
+
+# 性能监控配置
+monitoring:
+  # 模型性能指标
+  metrics:
+    - "direction_accuracy"
+    - "sharpe_ratio"
+    - "max_drawdown"
+    - "calmar_ratio"
+    - "win_rate"
+  
+  # 告警阈值
+  alerts:
+    low_confidence_threshold: 0.4
+    high_drawdown_threshold: 0.15
+    poor_performance_threshold: 0.3

@@ -1,0 +1,51 @@
+# 环境配置
+.env
+config/database.yaml
+*.env
+
+# 敏感数据
+data/raw_*.csv
+data/*.json
+*.json
+*.csv
+*.png
+
+# 生成的报告
+reports/output/*.md
+reports/*/raw_result.json
+
+# 系统文件
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 日志
+*.log
+
+# 临时文件
+*.tmp
+*.temp

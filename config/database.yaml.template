@@ -1,0 +1,40 @@
+# Mirror of History - Database Configuration Template
+# Copy this file to database.yaml and fill in your actual information
+
+# Google Cloud Project Configuration
+project_id: "YOUR_PROJECT_ID"  # Replace with your actual project ID
+dataset_id: "historical_mirror_mvp"  # Main dataset for Mirror of History project
+location: "US"
+
+# Data Table Configuration
+tables:
+  # Raw data tables
+  raw_prices: "raw_prices"
+  raw_news_whitelisted: "raw_news_whitelisted"
+  raw_vix_fred: "raw_vix_fred"
+  raw_ffr_fred: "raw_ffr_fred"
+  raw_cpi_fred: "raw_cpi_fred"
+  
+  # Feature engineering tables
+  fused_narratives_history: "fused_narratives_history"
+  narrative_vectors_history: "narrative_vectors_history"
+  
+  # Backtesting results table
+  backtest_results: "backtest_results"
+
+# Data Source Configuration
+data_sources:
+  # Time range
+  training_start: "2015-09-17"
+  training_end: "2022-12-31"
+  validation_start: "2023-01-01"
+  validation_end: "2023-12-29"
+  
+  # News data sources
+  news_sources:
+    - "cnbc.com"
+    - "reuters.com"
+    - "bloomberg.com"
+    - "ft.com"
+    - "wsj.com"
+    - "marketwatch.com"

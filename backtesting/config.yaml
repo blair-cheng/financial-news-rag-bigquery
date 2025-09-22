@@ -1,0 +1,231 @@
+# 历史之镜 (Mirror of History) - 回测配置
+# 基于BigQuery的AI历史类比分析系统回测参数
+
+# 回测基本配置
+backtest:
+  # 回测期间
+  start_date: "2023-01-01"
+  end_date: "2023-12-31"
+  
+  # 回测频率
+  frequency: "weekly"  # daily, weekly, monthly
+  
+  # 初始资金
+  initial_capital: 100000.0
+  
+  # 交易成本
+  transaction_cost: 0.001  # 0.1%
+  
+  # 基准比较
+  benchmark: "SPY"  # 标普500 ETF
+  
+  # 风险参数
+  max_position_size: 1.0  # 最大仓位100%
+  stop_loss: -0.1         # 10% 止损
+  take_profit: 0.2        # 20% 止盈
+
+# AI推理参数
+inference:
+  # 检索参数
+  top_k: 10                    # Top-K 历史镜像数量
+  similarity_threshold: 0.7    # 相似度阈值
+  confidence_threshold: 0.6    # 置信度阈值
+  
+  # 排除近期数据天数
+  exclude_recent_days: 30
+  
+  # 预测前瞻期
+  forecast_horizon_days: 30
+
+# 性能评估指标
+metrics:
+  # 基本指标
+  - "total_return"
+  - "annualized_return"
+  - "volatility"
+  - "sharpe_ratio"
+  - "max_drawdown"
+  - "calmar_ratio"
+  
+  # 风险指标
+  - "var_95"
+  - "var_99"
+  - "cvar_95"
+  - "cvar_99"
+  - "information_ratio"
+  - "sortino_ratio"
+  
+  # 信号质量指标
+  - "direction_accuracy"
+  - "win_rate"
+  - "avg_confidence"
+  - "signal_distribution"
+
+# 报告生成配置
+reporting:
+  # 输出目录
+  output_dir: "reports"
+  
+  # 报告格式
+  formats: ["html", "json", "csv"]
+  
+  # 图表配置
+  charts:
+    style: "plotly"
+    theme: "plotly_white"
+    width: 1200
+    height: 800
+    
+  # 报告内容
+  include_sections:
+    - "executive_summary"
+    - "performance_metrics"
+    - "signal_quality_analysis"
+    - "risk_analysis"
+    - "visualization"
+    - "recommendations"
+
+# 消融研究配置
+ablation_study:
+  # 是否进行消融研究
+  enabled: true
+  
+  # 消融实验配置
+  experiments:
+    - name: "full_model"
+      description: "完整模型 - 包含所有组件"
+      components:
+        - "news_narrative"
+        - "market_narrative"
+        - "macro_narrative"
+        - "events_narrative"
+    
+    - name: "news_only"
+      description: "仅新闻叙事"
+      components:
+        - "news_narrative"
+    
+    - name: "market_only"
+      description: "仅市场数据"
+      components:
+        - "market_narrative"
+    
+    - name: "macro_only"
+      description: "仅宏观经济"
+      components:
+        - "macro_narrative"
+    
+    - name: "no_events"
+      description: "排除全球事件"
+      components:
+        - "news_narrative"
+        - "market_narrative"
+        - "macro_narrative"
+
+# 稳健性检验配置
+robustness_test:
+  # 是否进行稳健性检验
+  enabled: true
+  
+  # 参数敏感性测试
+  parameter_sensitivity:
+    similarity_threshold:
+      values: [0.5, 0.6, 0.7, 0.8, 0.9]
+      description: "相似度阈值敏感性"
+    
+    confidence_threshold:
+      values: [0.4, 0.5, 0.6, 0.7, 0.8]
+      description: "置信度阈值敏感性"
+    
+    top_k:
+      values: [5, 10, 15, 20, 25]
+      description: "Top-K数量敏感性"
+  
+  # 时间窗口敏感性
+  time_window_sensitivity:
+    forecast_horizons: [7, 14, 30, 60, 90]
+    description: "预测前瞻期敏感性"
+  
+  # 数据质量敏感性
+  data_quality_sensitivity:
+    narrative_quality_thresholds: [0.4, 0.5, 0.6, 0.7, 0.8]
+    description: "叙事质量阈值敏感性"
+
+# 监控和告警配置
+monitoring:
+  # 性能监控
+  performance_monitoring:
+    enabled: true
+    
+    # 告警阈值
+    alerts:
+      low_direction_accuracy: 0.4
+      high_max_drawdown: 0.15
+      poor_sharpe_ratio: 0.5
+      low_confidence: 0.3
+  
+  # 数据质量监控
+  data_quality_monitoring:
+    enabled: true
+    
+    # 数据质量检查
+    checks:
+      - "missing_data_percentage"
+      - "narrative_quality_score"
+      - "embedding_quality"
+      - "vector_index_health"
+  
+  # 模型性能监控
+  model_performance_monitoring:
+    enabled: true
+    
+    # 模型指标
+    metrics:
+      - "inference_latency"
+      - "embedding_generation_time"
+      - "vector_search_performance"
+      - "text_generation_quality"
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # 日志文件
+  files:
+    - "backtesting.log"
+    - "analysis.log"
+    - "performance.log"
+  
+  # 日志轮转
+  rotation:
+    max_size: "10MB"
+    backup_count: 5
+
+# 输出配置
+output:
+  # 数据导出
+  data_export:
+    enabled: true
+    formats: ["csv", "parquet", "json"]
+    include_raw_data: false
+    include_processed_data: true
+  
+  # 图表导出
+  chart_export:
+    enabled: true
+    formats: ["png", "svg", "html"]
+    dpi: 300
+    transparent: false
+  
+  # 报告导出
+  report_export:
+    enabled: true
+    formats: ["html", "pdf"]
+    include_charts: true
+    include_data_tables: true
+
+
+
+
+
