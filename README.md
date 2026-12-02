@@ -6,7 +6,9 @@
 
 A RAG pipeline that helps investors read the current market through similar weeks in history. Built on BigQuery and Vertex AI with Gemini, it retrieves the 2015-2022 weeks whose news and macro conditions best match a target week and generates a strategy report from what happened next.
 
-Submitted to Kaggle's **BigQuery AI Hackathon** as *Mirror of History*, September 2025. Ranked **top 6.5%, 240 of 3,677**. [Read the Kaggle writeup](https://www.kaggle.com/competitions/bigquery-ai-hackathon/writeups/mirror-of-history-for-financial-events-in-stock-ma)
+Built as *Mirror of History* for Kaggle's **BigQuery AI - Building the Future of Data** hackathon, September 2025. [Read the Kaggle writeup](https://www.kaggle.com/competitions/bigquery-ai-hackathon/writeups/mirror-of-history-for-financial-events-in-stock-ma)
+
+The same historical-retrieval idea was then applied to Kaggle's Hull Tactical Market Prediction competition and ranked **top 6.5%, 240 of 3,677**: [hull-tactical-market-prediction](https://github.com/blair-cheng/hull-tactical-market-prediction)
 
 ## Highlights
 - **BigQuery-native LLM pipeline**: ingestion, feature engineering, embedding with `text-embedding-004`, `VECTOR_SEARCH` retrieval, and report generation with `gemini-2.5-pro`, all written in SQL.
