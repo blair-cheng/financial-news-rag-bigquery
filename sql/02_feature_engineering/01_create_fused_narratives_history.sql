@@ -2,7 +2,6 @@
 -- Mirror of History (历史之镜) - Feature Engineering: Fused Narrative Fingerprints
 -- ==================================================================
 -- Core concept: 历史之镜 (Mirror of History) - AI agent for historical analogy analysis
--- Based on your actual code implementation
 
 CREATE OR REPLACE TABLE `YOUR_PROJECT_ID.historical_mirror_mvp.fused_narratives_history` AS
 

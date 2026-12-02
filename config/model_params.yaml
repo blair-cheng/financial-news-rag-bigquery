@@ -1,7 +1,7 @@
 # 历史之镜 (Mirror of History) - 模型参数配置
 # AI历史类比分析系统的核心参数
 
-# 时间窗口配置 - 基于您的实际数据时间范围
+# 时间窗口配置
 time_windows:
   # 历史训练期 (已知历史)
   training_period:
@@ -19,14 +19,14 @@ time_windows:
   # 预测前瞻期
   forecast_horizon_days: 30  # 预测未来30天
 
-# 向量模型配置 - 基于您的实际模型
+# 向量模型配置
 embedding_model:
   model_name: "text-embedding-004"
   dimensions: 768
   batch_size: 100
   task_type: "RETRIEVAL_DOCUMENT"
   
-# 生成模型配置 - 基于您的实际模型
+# 生成模型配置
 generation_model:
   model_name: "gemini-2.5-pro"
   temperature: 0.3

@@ -156,7 +156,7 @@ def analyze_and_save_results():
         print(f"\n正在将 {len(final_df_to_save)} 条中间结果保存到: {table_ref}...")
         client.load_table_from_dataframe(final_df_to_save, table_ref, job_config=job_config).result()
         print("--- 中间结果已成功保存到BigQuery。 ---")
-        print(f"您现在可以运行 'compare_strategies.py' 来进行策略对比分析了。")
+        print(f"Next: run 'compare_strategies.py' to compare strategies.")
     except Exception as e:
         print(f"保存中间结果到BigQuery时出错: {e}")
 

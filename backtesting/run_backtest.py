@@ -88,7 +88,7 @@ def run_historical_simulation():
 
         client.load_table_from_dataframe(final_results_df, table_ref, job_config=job_config).result()
         print("--- 结果已成功加载到BigQuery。 ---")
-        print(f"您现在可以运行 'analyze_results.py' 来评估性能了。")
+        print(f"Next: run 'analyze_results.py' to evaluate the results.")
     except Exception as e:
         print(f"加载结果到BigQuery时出错: {e}")
 

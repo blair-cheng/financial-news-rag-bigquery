@@ -1,14 +1,17 @@
-# Mirror of History
+# Financial News RAG
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![BigQuery](https://img.shields.io/badge/BigQuery-4285F4?style=flat&logo=google-cloud&logoColor=white)](https://cloud.google.com/bigquery)
 
-> **What if AI could look at today's market and tell you what happened in similar situations throughout history?**
+A RAG pipeline that helps investors read the current market through similar weeks in history. Built on BigQuery and Vertex AI with Gemini, it retrieves the 2015-2022 weeks whose news and macro conditions best match a target week and generates a strategy report from what happened next.
 
-Mirror of History is an AI-powered financial analysis system that uses historical market patterns to generate strategic insights. Instead of predicting the future, it shows you what happened in the past when conditions were similar - helping you make better-informed decisions.
+Submitted to Kaggle's **BigQuery AI Hackathon** as *Mirror of History*, September 2025. Ranked **top 6.5%, 240 of 3,677**. [Read the Kaggle writeup](https://www.kaggle.com/competitions/bigquery-ai-hackathon/writeups/mirror-of-history-for-financial-events-in-stock-ma)
 
-**🎯 Perfect for**: Financial analysts, researchers, and anyone interested in data-driven market analysis.
+## Highlights
+- **BigQuery-native LLM pipeline**: ingestion, feature engineering, embedding with `text-embedding-004`, `VECTOR_SEARCH` retrieval, and report generation with `gemini-2.5-pro`, all written in SQL.
+- **Evaluation rubric** with four dimensions: factual grounding, logical consistency, creative value, and strategic utility.
+- **Key finding**: the model drew useful analogies from outside its knowledge base in 72% of cases, which led to *Creative Alignment*, an evaluation framework that goes beyond faithfulness metrics.
 
 ## ⚡ In 60 Seconds
 
@@ -22,20 +25,15 @@ Mirror of History is an AI-powered financial analysis system that uses historica
 
 **Why it's different**: No crystal ball predictions - just historical facts to inform your intuition.
 
-### 📄 Sample Output
+### 📄 Report Format
+For each target week in 2023, the inference query generates a five-part report:
 ```
-📊 Historical Mirror Report - March 16, 2020
-Current Context: High VIX (82.69), Fed rate cuts, COVID uncertainty
-
-🔍 Most Similar Historical Periods:
-• 2008-10-06 (Financial Crisis): Similar volatility, rate cuts, crisis sentiment
-• 1987-10-19 (Black Monday): Extreme volatility, market panic
-• 1998-08-31 (LTCM Crisis): Emerging market stress, volatility spike
-
-📈 Three Scenarios Based on History:
-✅ GOOD: Recovery within 3-6 months (40% of similar periods)
-⚖️  NEUTRAL: Sideways movement for 6+ months (35% of similar periods)  
-❌ BAD: Further decline before recovery (25% of similar periods)
+Part 1  Target Week Summary: current week vs. its closest historical weeks
+Part 2  Quantitative Dashboard: VIX, FFR, CPI, S&P 500 distance from 52-week high
+Part 3  Historical Mirrors: matched 2015-2022 weeks sorted by 30-day return,
+        then good / neutral / bad scenario projection
+Part 4  Socratic Strategy Questions
+Part 5  Extreme Risk Watchlist: risks and triggers only, no trading advice
 ```
 
 ## 🚀 Quick Start
@@ -43,8 +41,8 @@ Current Context: High VIX (82.69), Fed rate cuts, COVID uncertainty
 ### 5-Minute Quick Verification
 ```bash
 # 1. Clone the project
-git clone https://github.com/your-org/mirror-of-history.git
-cd mirror-of-history
+git clone https://github.com/blair-cheng/financial-news-rag-bigquery.git
+cd financial-news-rag-bigquery
 
 # 2. Install dependencies
 pip install -r requirements.txt
@@ -61,21 +59,21 @@ python run_mirror.py --show-dates
 
 ## 📋 What is Mirror of History?
 
-Imagine you're a financial analyst in March 2020. The market is crashing, volatility is extreme, and you need to understand what might happen next. 
+Imagine you're a financial analyst in early 2023. Regional banks are under stress, the Fed is still hiking, and you need to understand what might happen next.
 
 **Mirror of History** answers this question by:
 
-1. **🔍 Finding Historical Twins**: Uses AI to find periods in history when market conditions were most similar to today
-2. **📊 Generating Scenarios**: Shows you what actually happened in those similar periods - the good, bad, and neutral outcomes
-3. **🧠 Training Intuition**: Helps you develop better decision-making instincts by seeing patterns across decades of market data
+1. **🔍 Finding Historical Twins**: Uses AI to find weeks in the 2015-2022 history whose market conditions and news were most similar to the target week
+2. **📊 Generating Scenarios**: Shows you what actually happened after those similar weeks - the good, bad, and neutral outcomes
+3. **🧠 Training Intuition**: Helps you develop better decision-making instincts by seeing patterns across eight years of market and news data
 
-### Real Example
+### How a Query Flows
 ```
-Today's Market (March 2020): High VIX, Fed cutting rates, COVID uncertainty
-↓ AI finds similar periods ↓
-Historical Analogs: 2008 Financial Crisis, 1987 Black Monday, 1998 LTCM Crisis
-↓ Shows what happened next ↓
-Scenarios: Recovery patterns, further declines, sideways movements
+Target week (2023): S&P 500, VIX, FFR, CPI + that week's news headlines
+↓ embed as a weekly "context fingerprint" ↓
+VECTOR_SEARCH over 2015-2022 weekly fingerprints
+↓ look up what happened in the 30 days after each match ↓
+Gemini writes the five-part report: good / neutral / bad scenarios
 ```
 
 **Key Insight**: Instead of predicting "what will happen," we show "what has happened in similar situations."
@@ -110,20 +108,21 @@ Scenarios: Recovery patterns, further declines, sideways movements
 
 ## Repository Structure
 ```
-mirror-of-history/
+financial-news-rag-bigquery/
 ├─ README.md
+├─ LICENSE
+├─ requirements.txt
+├─ env.template
+├─ run_mirror.py                 # Entry point: runs inference and exports reports
+├─ verify_setup.py               # Environment check
 ├─ config/
 │  ├─ database.yaml.template
 │  └─ model_params.yaml
-├─ backtesting/
-│  ├─ run_backtest.py
-│  ├─ analyze_results.py
-│  ├─ compare_strategies.py
-│  └─ README.md
-├─ data/                  # Preprocessed sample data and vectors, see data/README.md
-                        # Large datasets (raw_news_whitelisted, fused_narratives_history) 
-                        # Uploaded to public GCS: gs://dataset_for_mirror_of_history/
-├─ reports/               # Sample advisory reports and visualizations
+├─ data/                         # See data/README.md; large datasets live in
+│                                # public GCS: gs://dataset_for_mirror_of_history/
+├─ docs/
+│  ├─ setup.md
+│  └─ philosophy.md
 ├─ sql/
 │  ├─ 01_raw_ingest/
 │  │  └─ 01_load_raw_prices.sql
@@ -133,14 +132,20 @@ mirror-of-history/
 │  │  ├─ 01_create_embedding_model.sql
 │  │  └─ 02_generate_narrative_vectors.sql
 │  ├─ 04_inference/
-│  │  ├─ 01_master_inference_query Epigraph/
-│  │  │  └─ Philosophy Edition).sql
-│  │  └─ 01_master_inference_query_specialist.sql
+│  │  ├─ 01_master_inference_query.sql      # V4, five-part report
+│  │  └─ legacy/
+│  │     └─ 01_master_inference_query_v3_specialist.sql
 │  └─ 05_output/
-│     └─ 01_export_mirror_results.py
-├─ requirements.txt
-├─ results.json (sample output)
-└─ v3_results.json and other sample result files
+│     ├─ 01_export_mirror_results.py
+│     └─ 01_export_mirror_results_enhanced.py
+└─ backtesting/
+   ├─ run_backtest.py
+   ├─ analyze_results.py
+   ├─ calculate_win_rate.py
+   ├─ compare_strategies.py
+   ├─ compare_strategies_with_table.py
+   ├─ config.yaml
+   └─ README.md
 ```
 
 ## 📚 Usage Guide
@@ -219,25 +224,28 @@ OPTIONS (
 );
 
 -- 2. Run inference query
--- Use sql/04_inference/01_master_inference_query Epigraph/Philosophy Edition).sql
+-- Use sql/04_inference/01_master_inference_query.sql
 ```
 
 > 🔧 **Detailed Configuration**: See [docs/setup.md](docs/setup.md)
 
 ## Evaluation Framework
-Under the new paradigm, we focus on "analogy quality" rather than return curves:
-- **Narrative Coherence and Contextual Relevance**: Manual review (1-5 point scale)
-- **Scenario Diversity Index**: Whether positive/neutral/negative scenario distribution is balanced
-- **Anomaly Event Recognition Rate**: Ability to capture crisis or black swan samples
+Generated reports are scored by manual review on a four-dimension rubric:
+- **Factual Grounding**: claims trace back to retrieved dates and source data
+- **Logical Consistency**: scenarios follow from the historical mirrors without contradiction
+- **Creative Value**: the report surfaces useful analogies beyond the literal retrieved context
+- **Strategic Utility**: the questions and risk triggers help a decision-maker think
 
-Detailed processes and statistical metrics can be found in `backtesting/README.md`.
+In 72% of cases the model drew useful analogies from outside its knowledge base. Faithfulness metrics would count these as failures, so the project proposes *Creative Alignment* to score them separately.
+
+Backtest-level checks such as scenario diversity are described in `backtesting/README.md`.
 
 ## Data and Models
 - Embedding model defaults to `text-embedding-004`, generation model uses `gemini-2.5-pro`, parameters in `config/model_params.yaml`
 - Cost information is centralized in the "Costs and Budget" section of `docs/setup.md` to avoid duplication
 
 ## Output Examples
-The `reports/` directory provides weekly reports (Markdown) and comparison charts (PNG) that can serve as templates to validate the generation format.
+`run_mirror.py` writes each weekly report and its input prompt as Markdown to `reports/output/` (created on first run).
 
 ## 🛠️ Troubleshooting
 
@@ -291,8 +299,7 @@ python verify_setup.py
 ### Getting Help
 - 🔍 **Environment Diagnosis**: Run `python verify_setup.py`
 - 📖 **Detailed Documentation**: [docs/setup.md](docs/setup.md)
-- 🐛 **Report Issues**: [GitHub Issues](https://github.com/your-org/mirror-of-history/issues)
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/your-org/mirror-of-history/discussions)
+- 🐛 **Report Issues**: [GitHub Issues](https://github.com/blair-cheng/financial-news-rag-bigquery/issues)
 
 ## 📄 License
 

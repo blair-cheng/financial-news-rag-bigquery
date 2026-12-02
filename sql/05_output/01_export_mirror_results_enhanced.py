@@ -1,4 +1,4 @@
-#!/opt/anaconda3/envs/mirror-history/bin/python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 import argparse, json, re, os, sys
@@ -86,7 +86,7 @@ def load_config() -> Dict[str, Any]:
     
     # 从环境变量读取
     config['project_id'] = os.getenv('PROJECT_ID', 'YOUR_PROJECT_ID')
-    config['sql_file'] = os.getenv('SQL_FILE', 'sql/04_inference/01_master_inference_query Epigraph/Philosophy Edition).sql')
+    config['sql_file'] = os.getenv('SQL_FILE', 'sql/04_inference/01_master_inference_query.sql')
     
     # 尝试从配置文件读取
     config_files = [

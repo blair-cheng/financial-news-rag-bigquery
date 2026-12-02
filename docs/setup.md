@@ -106,7 +106,7 @@ python run_mirror.py --show-dates
 
 ### Method 2: Manual SQL Queries
 - **Single Inference**:
-  - Preferred: `sql/04_inference/01_master_inference_query Epigraph/Philosophy Edition).sql`; if shorter prompts are needed, use `..._specialist.sql`.
+  - Preferred: `sql/04_inference/01_master_inference_query.sql`; if shorter prompts are needed, use `sql/04_inference/legacy/01_master_inference_query_v3_specialist.sql`.
   - Set target week in `DECLARE target_date_param DATE` at the top, after execution the table will contain `input_prompt` and `counsellor_report`.
   - Use `sql/05_output/01_export_mirror_results.py` to convert results to Markdown / JSON.
 
@@ -158,6 +158,6 @@ python verify_setup.py
 ### Getting Help
 - 🔍 **Environment Diagnosis**: Run `python verify_setup.py`
 - 📖 **Detailed Documentation**: See troubleshooting section in main [README.md](../README.md)
-- 🐛 **Report Issues**: [GitHub Issues](https://github.com/your-org/mirror-of-history/issues)
+- 🐛 **Report Issues**: [GitHub Issues](https://github.com/blair-cheng/financial-news-rag-bigquery/issues)
 
 If there are updates to the organized documentation, this file and `README.md` take precedence.

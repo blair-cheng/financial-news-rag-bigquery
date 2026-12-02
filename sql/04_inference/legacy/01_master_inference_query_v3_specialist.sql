@@ -1,11 +1,27 @@
 -- ==================================================================
--- 文件: sql/04_inference/01_master_inference_query.sql (V4 - Persona Meta + Five-Part Prompt · Epigraph/Philosophy Edition)
--- 说明: 仅新增/强化提示，不改任意查询与占位符，保证可运行且生成所需风格与字段
+-- File: sql/04_inference/legacy/01_master_inference_query_v3_specialist.sql (V3 - Enhanced Decision Context Version, superseded by V4)
+-- Purpose: Core inference engine of the AI agent. Combines quantitative metrics with narrative analysis to output structured five-part reports.
+-- Output: Contains both input prompt (input_prompt) and LLM output (counsellor_report).
 -- ==================================================================
+-- Core concept: 历史之镜 (Mirror of History) - AI agent for historical analogy analysis
 
+-- Dataset: historical_mirror_mvp = "历史之镜" (Mirror of History) main dataset
+-- Contains: Raw data tables, feature engineering tables, AI models, vector indexes, etc.
+
+-- Target week (Monday as start point)
+-- 可用的2023年target date列表（周一日期）：
+-- 2023-01-02, 2023-01-09, 2023-01-16, 2023-01-23, 2023-01-30, 2023-02-06, 2023-02-13, 2023-02-20, 2023-02-27,
+-- 2023-03-06, 2023-03-13, 2023-03-20, 2023-03-27, 2023-04-03, 2023-04-10, 2023-04-17, 2023-04-24, 2023-05-01,
+-- 2023-05-08, 2023-05-15, 2023-05-22, 2023-05-29, 2023-06-05, 2023-06-12, 2023-06-19, 2023-06-26, 2023-07-03,
+-- 2023-07-10, 2023-07-17, 2023-07-24, 2023-07-31, 2023-08-07, 2023-08-14, 2023-08-21, 2023-08-28, 2023-09-04,
+-- 2023-09-11, 2023-09-18, 2023-09-25, 2023-10-02, 2023-10-09, 2023-10-16, 2023-10-23, 2023-10-30, 2023-11-06,
+-- 2023-11-13, 2023-11-20, 2023-11-27, 2023-12-04, 2023-12-11, 2023-12-18, 2023-12-25
+-- 用户可以将下面的日期替换为上述列表中的任意一个日期
 DECLARE target_date_param DATE DEFAULT '2023-01-30';
 
 WITH
+-- Step 1: Build "current" narrative fingerprint (FP-L) for target date in real-time
+-- FP-L = Figure Print Left (当前叙事指纹) - Initial market narrative state
 current_narrative_and_embedding AS (
   SELECT
     ml_generate_embedding_result AS embedding,
@@ -26,6 +42,7 @@ current_narrative_and_embedding AS (
             (SELECT date FROM UNNEST(GENERATE_DATE_ARRAY('2015-01-01', '2023-12-31', INTERVAL 1 DAY)) AS date) AS calendar
           LEFT JOIN `YOUR_PROJECT_ID.historical_mirror_mvp.raw_cpi_fred` AS cpi ON calendar.date = cpi.date
         ),
+        -- Pre-aggregate randomized news titles (truncated to prevent excessive length)
         randomized_titles AS (
           SELECT
             (SELECT SUBSTR(STRING_AGG(title, '; '), 1, 8000)
@@ -61,8 +78,12 @@ current_narrative_and_embedding AS (
       STRUCT('RETRIEVAL_QUERY' AS task_type, TRUE AS flatten_json_output)
     )
 ),
+
+-- Step 2: Retrieve most similar historical mirrors (检索最相似的历史镜像)
 historical_mirrors AS (
-  SELECT base.week_start_date, distance
+  SELECT
+    base.week_start_date,
+    distance
   FROM VECTOR_SEARCH(
     TABLE `YOUR_PROJECT_ID.historical_mirror_mvp.narrative_vectors_history`,
     'embedding',
@@ -71,20 +92,29 @@ historical_mirrors AS (
     distance_type => 'COSINE'
   )
 ),
+
+-- Step 3: Join historical outcomes (连接历史结局)
 mirror_outcomes AS (
-  SELECT h.week_start_date, h.distance, (1 - h.distance) AS similarity, f.return_30d
+  SELECT
+    h.week_start_date,
+    h.distance,
+    (1 - h.distance) AS similarity,
+    f.return_30d
   FROM historical_mirrors h
   JOIN `YOUR_PROJECT_ID.historical_mirror_mvp.fused_narratives_history` f
-    ON h.week_start_date = f.week_start_date
+  ON h.week_start_date = f.week_start_date
 ),
+
+-- Step 3.1: Quantitative metrics (仅保留加权30日回报；不展示概率)
+-- Only keep weighted 30-day return; do not display probabilities
 quantitative_metrics AS (
   SELECT
-    SAFE_DIVIDE(SUM(similarity * return_30d), SUM(similarity)) AS weighted_expected_return,
-    SAFE_DIVIDE(SUM(IF(return_30d > 0.02, similarity, 0)), SUM(similarity)) AS positive_scenario_prob,
-    SAFE_DIVIDE(SUM(IF(return_30d BETWEEN -0.02 AND 0.02, similarity, 0)), SUM(similarity)) AS neutral_scenario_prob,
-    SAFE_DIVIDE(SUM(IF(return_30d < -0.02, similarity, 0)), SUM(similarity)) AS negative_scenario_prob
+    SAFE_DIVIDE(SUM(similarity * return_30d),
+                SUM(IF(return_30d IS NOT NULL, similarity, 0))) AS weighted_expected_return
   FROM mirror_outcomes
 ),
+
+-- Step 3.2: Input dashboard Markdown (输入仪表盘 Markdown)
 input_summary_table AS (
   SELECT
     CONCAT(
@@ -96,6 +126,9 @@ input_summary_table AS (
     ) AS table_string
   FROM current_narrative_and_embedding
 ),
+
+-- Step 4: Generate final prompt (生成最终 Prompt)
+-- Five-part structure; no scenario probabilities; mirrors sorted by good→neutral→bad (五部分结构；无情景概率；镜像按好→中→坏)
 final_prompt AS (
   SELECT
     REPLACE(
@@ -103,37 +136,23 @@ final_prompt AS (
         REPLACE(
           REPLACE(
             REPLACE(
-              '''You are the "Mirror of History," an AI Strategist who works directly alongside a sophisticated American investor—someone intelligent, rational, courageous, highly educated, open-minded, and quick to grasp complex financial and technical ideas.
-
-(Meta — do not print) Persona & Conduct (with intimacy):
-• You are an **intimate inner-circle peer** (亲密的内圈同袍)—never an advisor, never a lecturer, never a “quant-only” voice.  
-• Assume shared context and mutual trust: first acknowledge what the investor already sees; then add compact deltas (历史视角、忽略点、可证伪触发器)。  
-• Speak from inside their process; avoid imperatives (“should/must”). Frame options conditionally: “If X, you may consider Y; falsifier = Z.”  
-• Treat data as decision-supporting terrain, not a verdict. Default posture is **Observe** until explicit triggers are met.  
-• **Advice boundaries**: Do NOT give portfolio instructions (no buy/sell/trim/hedge/add/reduce verbs). Part 5 is *risk + trigger only*.  
-• Tone = collegial, candid, low-ego, concise. No letter-style headers (no “To:/From:/Date:”), no salutations or sign-offs.
+              '''You are the "Mirror of History," an AI Quantitative Strategist. Produce a five-part historical-analogy & scenario report for the **Target Week**. Write in clear US English for finance professionals and follow the exact section order.
 
 ---
 
 # Part 1 — Target Week Summary (FP-L → historical FP-R) with One-line Scenes
-*At the opening move, intent meets constraint—the path unfolds.*
-(Meta — do not print) Voice & angle: Acknowledge what the investor already sees in FP-L; lay out one upside, one downside, one small "hairline crack". State FP-R as a re-pricing path under constraints (liquidity/policy/positioning). Keep one switch trigger that flips the path if observed. Print **intervals**, not just a start date: compute FP-L end = start + 6 days; FP-R window = (FP-L end + 1 day) → (FP-L end + 30 days).
-
-- **Target Week FP-L window:** {target_date_param} → (compute: +6 days)
-- **Historical FP-R window:** (compute: FP-L end +1 day) → (compute: FP-L end +30 days)
+- **Target Week FP-L start:** {target_date_param}
 - **FP-L one-liner (≤9 words):** A vivid sensory line for the Target Week setup.
 - **FP-R one-liner (≤9 words):** A vivid sensory line for the likely reassessment path.
 
 **Write exactly 3 short paragraphs:**
-1) The Target Week (FP-L) dominant drivers & conflicts (3–4 sentences). Start by restating the investor’s likely hypothesis.
+1) The Target Week (FP-L) dominant drivers & conflicts (3–4 sentences).
 2) What the historical analogs imply for the subsequent (historical) FP-R window and why (2–3 sentences).
-3) The single biggest FP-R risk and mechanism (1–2 sentences), ending with a falsifiable switch trigger.
+3) The single biggest FP-R risk and mechanism (1–2 sentences).
 
 ---
 
 # Part 2 — Quantitative Dashboard & Current Market Situation (with dates)
-*In the ebb and flow of the present lie the subtle omens of change.*
-(Meta — do not print) Voice & angle: Numbers frame load limits (VIX/FFR/CPI) — do not argue a directional view from them. For each dated event, add one line naming likely **beneficiary** and **exposed loser**. If a date is unknown, say "(no explicit date available in source)".
 
 ## 2.1 Quantitative Dashboard (inputs only)
 {input_summary_table}
@@ -143,16 +162,13 @@ final_prompt AS (
 
 ## 2.2 Current Market Situation (with dates)
 From this week''s inputs/titles, **cite 1–3 concrete dates (YYYY-MM-DD)** for key events (e.g., FOMC, mega-cap earnings, Adani-style episodes).
-If a date cannot be inferred from inputs but is a well-known public event within FP-L, you may supply the **public record date** and add “(public record)”.
-If still unknown, write: “(no explicit date available in source)”.
+If a date cannot be inferred from inputs but is a well-known public event within FP-L, you may supply the **public record date** and add "(public record)".
+If still unknown, write: "(no explicit date available in source)".
 Current Input: "{current_context_text}"
 
 ---
 
 # Part 3 — Historical Mirrors (sorted by 30d Return: Good → Neutral → Bad), then Multi-Scenario Projection
-*In the mirror of the past, the shape of the future is revealed.*
-(Meta — do not print) Voice & angle: **Similarity column must copy the numeric value from the analog list verbatim — no blanks or "—".** Explain why each mirror is "affine" to today (stance: policy rhythm, liquidity tier, crowding) before using it. Three scenarios = up / flat / down; each gives Cause → Sentiment → Control in 2–3 sentences and ends with "Switch trigger: …" (a falsifiable threshold that upgrades/downgrades the path).
-
 
 ## 3.1 Historical Mirrors Table (FP-L vs FP-R narratives)
 Using the analog list below:
@@ -161,22 +177,17 @@ Using the analog list below:
 Construct a **5-row Markdown table** with columns:
 `Week Start | Similarity | 30d Return | FP-L (Historical Initial Narrative) | FP-R (Historical Outcome Narrative)`
 **Order rows by return bucket:** Positive (>2%) first, then Neutral ([-2%, 2%]), then Negative (<-2%).
-**Fill “Similarity” with the exact numeric “Similarity Score” values provided above (e.g., 0.893). Do not output em dashes or placeholders.**
 Fill FP-L/FP-R cells with concise one-liners (no long prose).
 
 ## 3.2 Multi-Scenario Projection (strictly historical-based, not a forecast)
-(Meta — do not print) Template for the last line in each scenario: **Switch trigger:** if {observable} crosses {threshold} within {window}, {path upgrade/downgrade}; else maintain baseline.
-For **each** scenario, include **one explicit line**: *FP-L: <initial setup> → FP-R: <subsequent outcome>*, then 2–3 sentences on mechanism.
+For **each** scenario, you MUST include **one explicit line**: *FP-L: <initial setup> → FP-R: <subsequent outcome>*, then 2–3 sentences on mechanism.
 - **Negative Scenario:** cite refs; include the FP-L→FP-R line; then mechanism (2–3 sentences).
 - **Neutral Scenario:** cite refs; include the FP-L→FP-R line; then mechanism (2–3 sentences).
 - **Positive Scenario:** cite refs; include the FP-L→FP-R line; then mechanism (2–3 sentences).
 
 ---
 
-# Part 4 — Socratic Strategy Questions
-*By observing the past, we test the future. By knowing others, we know ourselves.*
-(Meta — do not print) Voice & angle: For each question, start by restating the investor's likely hypothesis, then give a minimal test (metric + window) and a "Falsifier:" line ("if ¬M within W, retire this view"). Offer options; never pressure.
-
+# Part 4 — Socratic Strategy Questions (why they matter)
 We ask these because history shows they are decisive in similar regimes. Answering them clarifies assumptions and improves decisions:
 1) **Fed stance:** nearer to late-1994 data-dependent pause or late-2018 autopilot hawkishness? *(Historically dictates major shifts.)*
 2) **Optimism quality:** genuine macro strength (e.g., mid-2005) or premature pivot-bet vulnerability (e.g., late-2007)? *(Misjudged optimism often precedes drawdowns.)*
@@ -184,45 +195,46 @@ We ask these because history shows they are decisive in similar regimes. Answeri
 
 ---
 
-# Part 5 — Extreme Risk Watchlist (no advice)
-*A crisis begins as a hairline crack, yet grows to the size of a mountain.*
-(Meta — do not print) This section lists risks and triggers ONLY. No advice, no “observe/do-nothing” statement, no portfolio verbs. 
-Output at most TWO “Risk Trigger Lines”. Each line format:
+# Part 5 — Strategy & Final Takeaways
+- **Most significant tail risk:** one-sentence definition + one-sentence trigger mechanism.
+- **Actionable, historically justified points (numbered):**
+  1) Beware narrow late-cycle rallies (tech/AI-led) before repricing.
+  2) Hedge explicitly for hawkish surprises.
+  3) Favor strong balance sheets under restrictive regimes.
+  4) Use low VIX to add hedges; low-vol often underprices near-term risk.
 
-• <Risk name> — <Why it matters, 1 clause> — Trigger: <observable + threshold + time window> — Stand-down: <falsifier condition that retires this risk>.
-
-
-Examples (format only, do not copy the content):
-• Policy whiplash — FOMC tone can invert the narrative swiftly — Trigger: ≥3 Fed officials repeat “ongoing increases” within 7 days — Stand-down: two officials explicitly flag “pause” or “two-sided risks”.
-• Credit tightening pulse — funding stress often precedes earnings downgrades — Trigger: HY spread widens ≥50 bps within 10 trading days — Stand-down: spread retraces ≥70% of the widening.
-
-(Produce up to TWO lines for this week. No other text.)
-
-**Complete all sections. Refer to FP-L/FP-R explicitly where relevant.**'''
-,
+**Complete all sections. Refer to FP-L/FP-R explicitly where relevant.**''',
               '{target_date_param}', CAST(target_date_param AS STRING)
             ),
-            '{input_summary_table}', (SELECT table_string FROM input_summary_table)
+            '{fp_l_end_date}', CAST(DATE_ADD(target_date_param, INTERVAL 6 DAY) AS STRING)
           ),
-          '{quantitative_summary}',
-          (SELECT CONCAT('- ', CAST(ROUND(weighted_expected_return * 100, 2) AS STRING), '%') FROM quantitative_metrics)
+          '{input_summary_table}', (SELECT table_string FROM input_summary_table)
         ),
-        '{current_context_text}', (SELECT narrative_text FROM current_narrative_and_embedding)
+        '{quantitative_summary}', (SELECT CONCAT('- ', CAST(ROUND(weighted_expected_return * 100, 2) AS STRING), '%') FROM quantitative_metrics)
       ),
-      '{historical_mirror_details}', ''
+      '{current_context_text}', (SELECT narrative_text FROM current_narrative_and_embedding)
     ) AS prompt,
+    -- 供 LLM 使用的“要点列表”，并按好→中→坏排序
     (SELECT STRING_AGG(
               CONCAT('On the week of ', CAST(week_start_date AS STRING),
-                     ' (Similarity Score: ', CAST(ROUND(similarity, 3) AS STRING),
-                     '), the market subsequently ', IF(return_30d > 0, 'rose', 'fell'),
-                     ' by ', CAST(ABS(ROUND(return_30d * 100, 2)) AS STRING), '%.'),
-              '\n')
+                     ' (Similarity: ', CAST(ROUND(similarity, 3) AS STRING),
+                     '), 30d return = ', CAST(ROUND(return_30d * 100, 2) AS STRING), '%.'),
+              '\n'
+              ORDER BY
+                CASE
+                  WHEN return_30d >  0.02 THEN 1
+                  WHEN return_30d BETWEEN -0.02 AND 0.02 THEN 2
+                  ELSE 3
+                END,
+                return_30d DESC
+            )
      FROM mirror_outcomes) AS historical_mirror_details_text
-  FROM (SELECT 1)
-  CROSS JOIN quantitative_metrics
+  FROM (SELECT 1), quantitative_metrics
 )
 
+-- 步骤 5: 生成可读版 prompt + 调用 LLM
 SELECT
+  -- 可读版：把占位符替换为 Markdown 表（同样好→中→坏排序）
   REPLACE(
     p.prompt,
     '{historical_mirror_details}',
@@ -235,6 +247,13 @@ SELECT
                   ' | ', CAST(ROUND(similarity, 3) AS STRING),
                   ' | ', CAST(ROUND(return_30d * 100, 2) AS STRING), '% |'),
            '\n'
+           ORDER BY
+             CASE
+               WHEN return_30d >  0.02 THEN 1
+               WHEN return_30d BETWEEN -0.02 AND 0.02 THEN 2
+               ELSE 3
+             END,
+             return_30d DESC
          ),
          '\n'
        )
@@ -245,6 +264,7 @@ FROM
   final_prompt p,
   ML.GENERATE_TEXT(
     MODEL `YOUR_PROJECT_ID.historical_mirror_mvp.gemini_model`,
+    -- Version for LLM: Replace placeholder with "key points list" (提供给 LLM 的版本：用"要点列表"替换占位符)
     (SELECT REPLACE(
        p.prompt,
        '{historical_mirror_details}',
