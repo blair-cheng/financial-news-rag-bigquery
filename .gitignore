@@ -49,3 +49,10 @@ wheels/
 # 临时文件
 *.tmp
 *.temp
+# Sample datasets referenced in README
+!data/raw_prices.csv
+!data/raw_vix_fred.csv
+!data/raw_ffr_fred.csv
+!data/raw_cpi_fred.csv
+!data/narrative_vectors_history.json
+!data/backtest_results.csv
